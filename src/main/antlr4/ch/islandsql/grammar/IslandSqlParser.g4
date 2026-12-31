@@ -1471,6 +1471,7 @@ postgresqlTriggerOption:
       K_FROM (referencedSchema=sqlName PERIOD)? referecedTableName=sqlName
     | K_NOT? K_DEFERRABLE
     | K_INITIALLY (K_IMMEDIATE | K_DEFERRED)
+    | K_ENFORCED
     | K_REFERENCING referencing+=postgresqlReferencing+
     | K_FOR K_EACH? (K_ROW | K_STATEMENT)
     | K_WHEN cond=expression
