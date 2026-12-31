@@ -4555,19 +4555,13 @@ expression:
     | operator=unaryOperator expr=expression                    # unaryExpression               // precedence 0, must be evaluated before functions
     | K_EXISTS LPAR subquery RPAR                               # existsCondition
     | expr=specialFunctionExpression                            # specialFunctionExpressionParent
-    | expr=functionExpression                                   # functionExpressionParent
     | expr=expression LPAR dims+=expression RPAR
         (LPAR dims+=expression RPAR)*                           # plsqlMultiDimensionalExpression
-    | expr=plsqlQualifiedExpression                             # plsqlQualifiedExpressionParent
-    | expr=placeholderExpression                                # placeholderExpressionParent
-    | expr=AST                                                  # allColumnWildcardExpression
-    | type=dataType expr=string                                 # postgresqlStringCast
     | left=expression operator=PERIOD right=expression          # qualifiedExpression           // precedence 1
     | expr=expression operator=COLON_COLON type=dataType        # postgresqlHistoricalCast      // precedence 2
     | expr=expression
         LSQB (cellAssignmentList|multiColumnForLoop) RSQB       # modelExpression               // precedence 3, also PostgreSQL array element selection
     | expr=expression postgresqlSubscript                       # postgresqlSubscriptParent     // precedence 3, PostgreSQL subscripts are handeld as model_expression
-    | expr=postgresqlArrayConstructor                           # postgresqlArrayConstructorParent // precedence 3
     | left=expression operator=K_COLLATE right=sqlName          # collateExpression             // precedence 5
     | left=expression operator=K_AT
         (
@@ -4605,7 +4599,7 @@ expression:
     | left=expression K_MULTISET operator=K_UNION
         (K_ALL|K_DISTINCT)? right=expression                    # multisetExpression
     | expr=expression LPAR PLUS RPAR                            # outerJoinExpression
-    // starting with 23.2 a condition is treated as a synonym to an expression
+    // starting with 23.2 a condition is treated as a synonym to an expressio
     | left=expression
         operator=simpleComparisonOperator
         groupOperator=(K_ANY|K_SOME|K_ALL)
@@ -4660,9 +4654,16 @@ expression:
     | left=expression K_IS K_NOT?
         form=sqlName? operator=K_NORMALIZED                     # normalizedExpression
     // lowest precedence: not, and, or (in this order) must follow all other conditions
-    | operator=K_NOT cond=expression                            # notCondition
+    | {!isAfterPeriod()}? operator=K_NOT cond=expression        # notCondition
     | left=expression operator=K_AND right=expression           # logicalCondition
     | left=expression operator=K_OR right=expression            # logicalCondition
+    // alternatives without operands accepting any keyword as name must follow the not condition
+    | expr=functionExpression                                   # functionExpressionParent
+    | expr=plsqlQualifiedExpression                             # plsqlQualifiedExpressionParent
+    | expr=placeholderExpression                                # placeholderExpressionParent
+    | expr=AST                                                  # allColumnWildcardExpression
+    | type=dataType expr=string                                 # postgresqlStringCast
+    | expr=postgresqlArrayConstructor                           # postgresqlArrayConstructorParent // precedence 3
     // must be the last alternative, otherwise keywords such as "not" are recognized as identifier
     | expr=sqlName                                              # simpleExpressionName
 ;
