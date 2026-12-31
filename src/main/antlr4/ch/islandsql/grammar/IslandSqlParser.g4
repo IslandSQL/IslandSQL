@@ -4605,7 +4605,6 @@ expression:
     | left=expression K_MULTISET operator=K_UNION
         (K_ALL|K_DISTINCT)? right=expression                    # multisetExpression
     | expr=expression LPAR PLUS RPAR                            # outerJoinExpression
-    | expr=sqlName                                              # simpleExpressionName
     // starting with 23.2 a condition is treated as a synonym to an expression
     | left=expression
         operator=simpleComparisonOperator
@@ -4664,6 +4663,8 @@ expression:
     | operator=K_NOT cond=expression                            # notCondition
     | left=expression operator=K_AND right=expression           # logicalCondition
     | left=expression operator=K_OR right=expression            # logicalCondition
+    // must be the last alternative, otherwise keywords such as "not" are recognized as identifier
+    | expr=sqlName                                              # simpleExpressionName
 ;
 
 postgresqlSubscript:
