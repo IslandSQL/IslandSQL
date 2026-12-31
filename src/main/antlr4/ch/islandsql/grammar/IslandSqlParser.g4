@@ -1990,6 +1990,7 @@ explainOption:
     | K_WAL bool=expression?
     | K_TIMING bool=expression?
     | K_SUMMARY bool=expression?
+    | K_IO bool=expression?
     | K_FORMAT (K_TEXT | K_XML | K_JSON | K_YAML)
 ;
 
