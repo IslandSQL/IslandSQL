@@ -3768,7 +3768,7 @@ cursorIterationControl:
 ;
 
 forallStatement:
-    K_FORALL index=expression K_IN boundsClause (K_SAVE K_EXCEPTIONS)? stmt=forallDmlStatement SEMI
+    K_FORALL index=sqlName K_IN boundsClause (K_SAVE K_EXCEPTIONS)? stmt=forallDmlStatement SEMI
 ;
 
 // no space allowed between periods, however we allow it to avoid conflict with substitugion variable ending on period
