@@ -4552,7 +4552,7 @@ expression:
     | expr=caseExpression                                       # caseExpressionParent
     | expr=selectionDirective                                   # selectionDirectiveExpression
     | expr=jsonObjectAccessExpression                           # jsonObjectAccessExpressionParent
-    | operator=unaryOperator expr=expression                    # unaryExpression               // precedence 0, must be evaluated before functions
+    | {!isAfterPeriod()}? operator=unaryOperator expr=expression # unaryExpression               // precedence 0, must be evaluated before functions
     | K_EXISTS LPAR subquery RPAR                               # existsCondition
     | expr=specialFunctionExpression                            # specialFunctionExpressionParent
     | expr=expression LPAR dims+=expression RPAR
