@@ -4765,9 +4765,11 @@ simpleCaseExpressionWhenClause:
     K_WHEN values+=whenClauseValue (COMMA values+=whenClauseValue)* K_THEN expr=expression
 ;
 
+// conditions starting with a reserved keyword must precede the expression, otherwise "in (1, 2)" is a function call
 whenClauseValue:
-      expression            # selectorValue
-    | danglingCondition     # danglingPredicate
+      danglingCondition             # danglingPredicate
+    | expression                    # selectorValue
+    | danglingConditionNonReserved  # danglingPredicate
 ;
 
 searchedCaseExpression:
@@ -6403,11 +6405,7 @@ danglingCondition:
         jsonModifierList?
         options+=jsonConditionOption*
         (LPAR (options+=jsonConditionOption+) RPAR)?    # isJsonConditionDangling
-    | K_NOT? operator=K_MEMBER
-        K_OF? right=expression                          # memberConditionDangling
-    | K_NOT? operator=K_SUBMULTISET
-        K_OF? right=expression                          # submultisetConditionDangling
-    | K_NOT? operator=(K_LIKE|K_LIKEC|K_LIKE2|K_LIKE4)
+    | K_NOT? operator=K_LIKE
         right=expression
         (K_ESCAPE escChar=expression)?                  # likeConditionDangling
     | K_NOT? operator=K_BETWEEN
@@ -6419,6 +6417,17 @@ danglingCondition:
         (COMMA types+=isOfTypeConditionItem)* RPAR      # isOfTypeConditionDangling
     | K_IS K_NOT? K_SOURCE K_OF right=expression        # sourcePredicateDangling
     | K_IS K_NOT? K_DESTINATION K_OF right=expression   # destinationPredicateDangling
+;
+
+// dangling conditions starting with a keyword that is not reserved and can therefore be the name of a variable
+danglingConditionNonReserved:
+      K_NOT? operator=K_MEMBER
+        K_OF? right=expression                          # memberConditionDangling
+    | K_NOT? operator=K_SUBMULTISET
+        K_OF? right=expression                          # submultisetConditionDangling
+    | K_NOT? operator=(K_LIKEC|K_LIKE2|K_LIKE4)
+        right=expression
+        (K_ESCAPE escChar=expression)?                  # likeVariantConditionDangling
 ;
 
 jsonPassingClause:
