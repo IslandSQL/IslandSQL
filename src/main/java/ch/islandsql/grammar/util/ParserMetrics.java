@@ -16,6 +16,7 @@
 package ch.islandsql.grammar.util;
 
 import ch.islandsql.grammar.IslandSqlParser;
+import ch.islandsql.grammar.ParsingStrategy;
 import org.antlr.v4.runtime.atn.DecisionInfo;
 import org.antlr.v4.runtime.atn.DecisionState;
 import org.antlr.v4.runtime.atn.ParseInfo;
@@ -33,6 +34,8 @@ public class ParserMetrics {
     private final long time;
     private final long memory;
     private final ParseInfo parseInfo;
+    private final ParsingStrategy parsingStrategy;
+    private final int llReparses;
 
     /**
      * Constructor.
@@ -40,11 +43,15 @@ public class ParserMetrics {
      * @param time      Number of nanoseconds spent in the parser.
      * @param memory    Number of bytes used by the parser.
      * @param parseInfo Statistics gathered during profiling of the parser.
+     * @param parsingStrategy The strategy used by the parser.
+     * @param llReparses Number of LL reparses after a syntax error with SLL.
      */
-    public ParserMetrics(long time, long memory, ParseInfo parseInfo) {
+    public ParserMetrics(long time, long memory, ParseInfo parseInfo, ParsingStrategy parsingStrategy, int llReparses) {
         this.time = time;
         this.memory = memory;
         this.parseInfo = parseInfo;
+        this.parsingStrategy = parsingStrategy;
+        this.llReparses = llReparses;
     }
 
     /**
@@ -72,6 +79,26 @@ public class ParserMetrics {
      */
     public ParseInfo getParseInfo() {
         return parseInfo;
+    }
+
+    /**
+     * Get the strategy used by the parser.
+     *
+     * @return The strategy used by the parser.
+     */
+    public ParsingStrategy getParsingStrategy() {
+        return parsingStrategy;
+    }
+
+    /**
+     * Get the number of LL reparses after a syntax error with SLL.
+     * The main script and every subtree are parsed separately. Each of them can cause an LL reparse.
+     * Always 0 for the strategy {@link ParsingStrategy#LL LL}.
+     *
+     * @return The number of LL reparses.
+     */
+    public int getLlReparses() {
+        return llReparses;
     }
 
     /**
@@ -106,6 +133,12 @@ public class ParserMetrics {
         StringBuilder sb = new StringBuilder();
         sb.append("Profile\n");
         sb.append("=======\n\n");
+        sb.append("Parsing strategy               : ");
+        sb.append(getParsingStrategy());
+        sb.append("\n");
+        sb.append("Number of LL reparses          : ");
+        sb.append(dfi.format(getLlReparses()));
+        sb.append("\n");
         sb.append("Total memory used by parser    : ");
         sb.append(dfi.format(Math.round((float) getMemory() / 1024)));
         sb.append(" KB\n");

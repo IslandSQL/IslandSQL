@@ -57,6 +57,15 @@ public abstract class IslandSqlParserBase extends Parser {
     }
 
     /**
+     * Forgets the original channels of the tokens moved so far.
+     * Must be called before parsing a token stream for the first time. Otherwise, {@link #restoreChannels()}
+     * also affects the tokens of previously parsed token streams.
+     */
+    void forgetChannels() {
+        originalChannels.clear();
+    }
+
+    /**
      * Moves all tokens back to the channel they had before they were moved by the parser.
      * Must be called before parsing the same token stream again.
      */
