@@ -2121,6 +2121,7 @@ postgresqlOnConflictTargetItem:
 postgresqlOnConflictAction:
       postgresqlOnConflictActionDoNothing
     | postgresqlOnConflictActionDoUpdate
+    | postgresqlOnConflictActionDoSelect
 ;
 
 postgresqlOnConflictActionDoNothing:
@@ -2137,6 +2138,18 @@ postgresqlOnConflictActionDoUpdateItem:
       columns+=columnReference EQUALS exprs+=expression
     | LPAR columns+=columnReference (COMMA columns+=columnReference)* RPAR
         EQUALS K_ROW? LPAR ((exprs+=expression (COMMA exprs+=expression)*) | subquery) RPAR
+;
+
+postgresqlOnConflictActionDoSelect:
+    K_DO K_SELECT (K_FOR lockStrength)? (K_WHERE cond=expression)?
+;
+
+// used by OracleDB and PostgreSQL
+lockStrength:
+      K_UPDATE                  # updateLockStrength            // OracleDB, PostgreSQL
+    | K_NO K_KEY K_UPDATE       # noKeyUpdateLockStrength       // PostgreSQL
+    | K_SHARE                   # shareLockStrength             // PostgreSQL
+    | K_KEY K_SHARE             # keyShareLockStrength          // PostgreSQL
 ;
 
 /*----------------------------------------------------------------------------*/
@@ -3069,13 +3082,7 @@ accuracyParameter:
 ;
 
 forUpdateClause:
-    K_FOR
-    (
-          K_UPDATE              // OracleDB, PostgreSQL
-        | K_NO K_KEY K_UPDATE   // PostgreSQL
-        | K_SHARE               // PostgreSQL
-        | K_KEY K_SHARE         // PostgreSQL
-    )
+    K_FOR lockStrength
     (K_OF columns+=forUpdateColumn (COMMA columns+=forUpdateColumn)*)? // PostgreSQL: tables instead of columns
     (
           waitClause
