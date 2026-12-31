@@ -9,6 +9,7 @@
 - [SQL\*Plus PROMPT and REMARK Commands](#sqlplus-prompt-and-remark-commands)
 - [Dynamic Grammar of SQL\*Plus and psql](#dynamic-grammar-of-sqlplus-and-psql)
 - [Unterminated Statements](#unterminated-statements)
+- [First Keyword Without Following Whitespace](#first-keyword-without-following-whitespace)
 - [Multiline Comments](#multiline-comments)
 - [SQL\*Plus Substitution Variables](#sqlplus-substitution-variables)
 - [Variables in psql](#variables-in-psql)
@@ -151,6 +152,18 @@ select 'fourty-two' as result
 ```
 
 Removing the semicolon in the scripts will result in a parse error.
+
+## First Keyword Without Following Whitespace
+
+The start of most statements, such as `select` or `delete`, is recognised only if the first keyword is followed by whitespace or a comment. Otherwise, the statement is ignored and no error is reported.
+
+| Ignored                    | Recognised                  |
+|----------------------------|-----------------------------|
+| `select*from dual;`        | `select * from dual;`       |
+| `select'a' from dual;`     | `select 'a' from dual;`     |
+| `delete(select * from t);` | `delete (select * from t);` |
+
+Add a space after the first keyword to solve the problem. Statements within other statements, such as a query in a PL/SQL block or in a view, are not affected.
 
 ## Multiline Comments
 
