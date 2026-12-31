@@ -6834,6 +6834,7 @@ keywordAsId:
     | K_INTO
     | K_INVISIBLE
     | K_INVOKER
+    | K_IO
     | K_IS
     | K_ISNULL
     | K_ISOLATION
