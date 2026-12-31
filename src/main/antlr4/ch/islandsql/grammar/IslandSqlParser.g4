@@ -4561,6 +4561,7 @@ expression:
     | expr=selectionDirective                                   # selectionDirectiveExpression
     | expr=jsonObjectAccessExpression                           # jsonObjectAccessExpressionParent
     | {!isAfterPeriod()}? operator=unaryOperator expr=expression # unaryExpression               // precedence 0, must be evaluated before functions
+    | expr=cursorAttributeExpression                            # cursorAttributeExpressionParent
     | K_EXISTS LPAR subquery RPAR                               # existsCondition
     | expr=specialFunctionExpression                            # specialFunctionExpressionParent
     | expr=expression LPAR dims+=expression RPAR
@@ -6227,6 +6228,17 @@ indexIteratorChoice:
     K_FOR iterator K_INDEX indexExpr=expression EQUALS_GT valueExpr=expression
 ;
 
+// PL/SQL only, the lexer does not produce the keywords for the POSTGRESQL dialect, where % is the modulo operator
+// simplified, combines named_cursor_attribute and implicit_cursor_attribute
+cursorAttributeExpression:
+    (cursor=qualifiedName | hostCursor=placeholderExpression) PERCNT
+    (
+          attr=(K_FOUND | K_ISOPEN | K_NOTFOUND | K_ROWCOUNT)
+        | attr=K_BULK_ROWCOUNT LPAR index=expression RPAR
+        | attr=K_BULK_EXCEPTIONS (LPAR index=expression RPAR)? PERIOD field=sqlName (LPAR RPAR)?
+    )
+;
+
 placeholderExpression:
     COLON hostVariable=placeholderVariable (K_INDICATOR? COLON indicatorVariable=placeholderVariable)?
 ;
@@ -6575,6 +6587,8 @@ keywordAsId:
     | K_BUFFERS
     | K_BUILD
     | K_BULK
+    | K_BULK_EXCEPTIONS
+    | K_BULK_ROWCOUNT
     | K_BY
     | K_BYTE
     | K_BYTEA
@@ -6771,6 +6785,7 @@ keywordAsId:
     | K_FOREVER
     | K_FORMAT
     | K_FORWARD
+    | K_FOUND
     | K_FROM
     | K_FROM_VECTOR
     | K_FULL
@@ -6859,6 +6874,7 @@ keywordAsId:
     | K_IS
     | K_ISNULL
     | K_ISOLATION
+    | K_ISOPEN
     | K_ITERATE
     | K_JARO_WINKLER
     | K_JAVA
@@ -7006,6 +7022,7 @@ keywordAsId:
     | K_NORMALIZED
     | K_NOSCHEMACHECK
     | K_NOT
+    | K_NOTFOUND
     | K_NOTHING
     | K_NOTICE
     | K_NOTIFICATION
@@ -7169,6 +7186,7 @@ keywordAsId:
     | K_ROLLBACK
     | K_ROUND
     | K_ROW
+    | K_ROWCOUNT
     | K_ROWID
     | K_ROWS
     | K_ROWTYPE
