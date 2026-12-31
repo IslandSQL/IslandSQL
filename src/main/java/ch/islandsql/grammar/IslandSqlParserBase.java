@@ -110,14 +110,19 @@ public abstract class IslandSqlParserBase extends Parser {
     }
 
     /**
-     * Checks if the previous token on the default channel is a period.
-     * Keywords following a period are always identifiers.
+     * Checks if the previous token on the default channel is a period used to qualify a name.
+     * Keywords following such a period are always identifiers.
+     * The range operator consists of two periods and can be followed by an operator, e.g. <code>-5..-1</code>.
      *
-     * @return true if the previous token is a period, false otherwise.
+     * @return true if the previous token is a period and not part of a range operator, false otherwise.
      */
     public boolean isAfterPeriod() {
         Token previous = _input.LT(-1);
-        return previous != null && previous.getType() == IslandSqlLexer.PERIOD;
+        if (previous == null || previous.getType() != IslandSqlLexer.PERIOD) {
+            return false;
+        }
+        Token beforePrevious = _input.LT(-2);
+        return beforePrevious == null || beforePrevious.getType() != IslandSqlLexer.PERIOD;
     }
 
     /**
