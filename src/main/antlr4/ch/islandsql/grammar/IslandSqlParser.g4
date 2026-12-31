@@ -4553,6 +4553,7 @@ expression:
     | expr=selectionDirective                                   # selectionDirectiveExpression
     | expr=jsonObjectAccessExpression                           # jsonObjectAccessExpressionParent
     | operator=unaryOperator expr=expression                    # unaryExpression               // precedence 0, must be evaluated before functions
+    | K_EXISTS LPAR subquery RPAR                               # existsCondition
     | expr=specialFunctionExpression                            # specialFunctionExpressionParent
     | expr=functionExpression                                   # functionExpressionParent
     | expr=expression LPAR dims+=expression RPAR
@@ -4647,7 +4648,6 @@ expression:
         (K_ESCAPE escChar=expression)?                          # similarCondition          // PostgreSQL
     | expr1=expression K_NOT? operator=K_BETWEEN K_SYMMETRIC?
         expr2=expression K_AND expr3=expression                 # betweenCondition          // PostgreSQL: symmetric
-    | K_EXISTS LPAR subquery RPAR                               # existsCondition
     | left=expression K_NOT? operator=K_IN
         right=expression                                        # inCondition
     | expr=expression K_IS K_NOT? K_OF K_TYPE?
