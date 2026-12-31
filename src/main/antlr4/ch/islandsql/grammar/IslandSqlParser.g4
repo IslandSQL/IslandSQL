@@ -1143,14 +1143,20 @@ precheckState:
 ;
 
 // simplified, list of tokens is considered good enough
+// non-greedy, otherwise the comma and the next column in "using index, c2 integer" are consumed
 usingIndexClause:
-    K_USING K_INDEX usingIndexClauseCode
+    K_USING K_INDEX usingIndexClauseCode??
 ;
 
 // artificial clause to handle token stream in "using index (create index i on t(c))"
-// ensure that closing parentheses are consumed.
+// ensure that parentheses are consumed in pairs, including commas within them
 usingIndexClauseCode:
-    ~SEMI+? RPAR*
+    (usingIndexClauseParentheses | ~(SEMI | LPAR | RPAR))+?
+;
+
+// artificial clause
+usingIndexClauseParentheses:
+    LPAR (usingIndexClauseParentheses | ~(SEMI | LPAR | RPAR))* RPAR
 ;
 
 exceptionsClause:
@@ -1216,6 +1222,7 @@ postgresqlTableConstraint:
         (K_MATCH K_FULL | K_MATCH K_PARTIAL | K_MATCH K_SIMPLE)?
         (K_ON K_DELETE onDeleteAction=postgresqlReferentialAction)?
         (K_ON K_UPDATE onUpdateAction=postgresqlReferentialAction)?
+    | K_NOT K_NULL column=sqlName (K_NO K_INHERIT)?
 ;
 
 postgresqlUniqueColumn:
@@ -1269,7 +1276,7 @@ supplementalLogKeyClauseOption:
 ;
 
 postgresqlLikeOptions:
-    K_LIKE sourceTable=qualifiedName options+=postgresqlLikeOption (COMMA options+=postgresqlLikeOption)*
+    K_LIKE sourceTable=qualifiedName options+=postgresqlLikeOption*
 ;
 
 postgresqlLikeOption:
