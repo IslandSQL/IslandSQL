@@ -1471,6 +1471,7 @@ postgresqlTriggerOption:
       K_FROM (referencedSchema=sqlName PERIOD)? referecedTableName=sqlName
     | K_NOT? K_DEFERRABLE
     | K_INITIALLY (K_IMMEDIATE | K_DEFERRED)
+    | K_ENFORCED
     | K_REFERENCING referencing+=postgresqlReferencing+
     | K_FOR K_EACH? (K_ROW | K_STATEMENT)
     | K_WHEN cond=expression
@@ -1990,6 +1991,7 @@ explainOption:
     | K_WAL bool=expression?
     | K_TIMING bool=expression?
     | K_SUMMARY bool=expression?
+    | K_IO bool=expression?
     | K_FORMAT (K_TEXT | K_XML | K_JSON | K_YAML)
 ;
 
@@ -2121,6 +2123,7 @@ postgresqlOnConflictTargetItem:
 postgresqlOnConflictAction:
       postgresqlOnConflictActionDoNothing
     | postgresqlOnConflictActionDoUpdate
+    | postgresqlOnConflictActionDoSelect
 ;
 
 postgresqlOnConflictActionDoNothing:
@@ -2137,6 +2140,18 @@ postgresqlOnConflictActionDoUpdateItem:
       columns+=columnReference EQUALS exprs+=expression
     | LPAR columns+=columnReference (COMMA columns+=columnReference)* RPAR
         EQUALS K_ROW? LPAR ((exprs+=expression (COMMA exprs+=expression)*) | subquery) RPAR
+;
+
+postgresqlOnConflictActionDoSelect:
+    K_DO K_SELECT (K_FOR lockStrength)? (K_WHERE cond=expression)?
+;
+
+// used by OracleDB and PostgreSQL
+lockStrength:
+      K_UPDATE                  # updateLockStrength            // OracleDB, PostgreSQL
+    | K_NO K_KEY K_UPDATE       # noKeyUpdateLockStrength       // PostgreSQL
+    | K_SHARE                   # shareLockStrength             // PostgreSQL
+    | K_KEY K_SHARE             # keyShareLockStrength          // PostgreSQL
 ;
 
 /*----------------------------------------------------------------------------*/
@@ -3069,13 +3084,7 @@ accuracyParameter:
 ;
 
 forUpdateClause:
-    K_FOR
-    (
-          K_UPDATE              // OracleDB, PostgreSQL
-        | K_NO K_KEY K_UPDATE   // PostgreSQL
-        | K_SHARE               // PostgreSQL
-        | K_KEY K_SHARE         // PostgreSQL
-    )
+    K_FOR lockStrength
     (K_OF columns+=forUpdateColumn (COMMA columns+=forUpdateColumn)*)? // PostgreSQL: tables instead of columns
     (
           waitClause
@@ -6827,6 +6836,7 @@ keywordAsId:
     | K_INTO
     | K_INVISIBLE
     | K_INVOKER
+    | K_IO
     | K_IS
     | K_ISNULL
     | K_ISOLATION

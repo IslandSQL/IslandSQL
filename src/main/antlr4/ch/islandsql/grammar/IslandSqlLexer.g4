@@ -440,6 +440,7 @@ K_INTERVAL: 'interval';
 K_INTO: 'into';
 K_INVISIBLE: 'invisible';
 K_INVOKER: 'invoker';
+K_IO: 'io';
 K_IS: 'is';
 K_ISNULL: 'isnull';
 K_ISOLATION: 'isolation';

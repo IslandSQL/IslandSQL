@@ -18,9 +18,9 @@ The following table shows the DBMS and their grammar versions in scope:
 |            | SQLcl    | 26.3 G62131-03           | [Users's Guide](https://docs.oracle.com/en/database/oracle/sql-developer-command-line/26.3/sqcug/index.html)  | [PDF](https://islandsql.github.io/IslandSQL/oracle-sqlcl-users-guide.pdf)           |
 |            | SQL      | 26ai G57157-08 (23.26.4) | [Language Reference](https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/)                    | [PDF](https://islandsql.github.io/IslandSQL/sql-language-reference.pdf)             | 
 |            | PL/SQL   | 26ai G43964-05 (23.26.2) | [Language Reference](https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpls/)                    | [PDF](https://islandsql.github.io/IslandSQL/database-pl-sql-language-reference.pdf) |
-| PostgreSQL | psql     | 18.6                     | [psql — PostgreSQL interactive terminal](https://www.postgresql.org/docs/18/app-psql.html)                    | [PDF](https://islandsql.github.io/IslandSQL/postgresql.pdf)                         |
-|            | SQL      | 18.6                     | [SQL Commands](https://www.postgresql.org/docs/18/sql-commands.html)                                          | [PDF](https://islandsql.github.io/IslandSQL/postgresql.pdf)                         |
-|            | PL/pgSQL | 18.6                     | [PL/pgSQL — SQL Procedural Language](https://www.postgresql.org/docs/18/plpgsql.html)                         | [PDF](https://islandsql.github.io/IslandSQL/postgresql.pdf)                         |
+| PostgreSQL | psql     | 19.0                     | [psql — PostgreSQL interactive terminal](https://www.postgresql.org/docs/19/app-psql.html)                    | [PDF](https://islandsql.github.io/IslandSQL/postgresql.pdf)                         |
+|            | SQL      | 19.0                     | [SQL Commands](https://www.postgresql.org/docs/19/sql-commands.html)                                          | [PDF](https://islandsql.github.io/IslandSQL/postgresql.pdf)                         |
+|            | PL/pgSQL | 19.0                     | [PL/pgSQL — SQL Procedural Language](https://www.postgresql.org/docs/19/plpgsql.html)                         | [PDF](https://islandsql.github.io/IslandSQL/postgresql.pdf)                         |
 
 The HTML references reflect the latest available documentation.
 The PDF snapshots generally correspond to the versions of the documentation considered during the implementation of the grammar.
