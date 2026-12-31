@@ -110,6 +110,17 @@ public abstract class IslandSqlParserBase extends Parser {
     }
 
     /**
+     * Checks if the previous token on the default channel is a period.
+     * Keywords following a period are always identifiers.
+     *
+     * @return true if the previous token is a period, false otherwise.
+     */
+    public boolean isAfterPeriod() {
+        Token previous = _input.LT(-1);
+        return previous != null && previous.getType() == IslandSqlLexer.PERIOD;
+    }
+
+    /**
      * Hide GraphQL comment tokens.
      * The <a href="https://spec.graphql.org/September2025/#sec-Comments">GraphQL specification</a> defines
      * single line comments starting with `#`. We cannot handle this comment in the lexer due to conflicts
