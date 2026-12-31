@@ -987,14 +987,15 @@ relationalProperties:
 
 // artificial clause to handle list of properties
 // wrong documentation domain_clause does not exists (part of datatype_domain in column_definition)
+// column definitions must be the last alternatives, otherwise "primary key (id)" is a column named "primary"
 relationalProperty:
-      columnDefinition
-    | virtualColumnDefinition
-    | periodDefinition
+      periodDefinition
     | outOfLineConstraint
     | outOfLineRefConstraint
     | supplementalLoggingProps
     | postgresqlLikeOptions
+    | columnDefinition
+    | virtualColumnDefinition
 ;
 
 // wrong documentation in 23.4: expr should not be mandatory, it's part of the default clause
