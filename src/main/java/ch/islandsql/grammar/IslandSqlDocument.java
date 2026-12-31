@@ -23,14 +23,20 @@ import ch.islandsql.grammar.util.ParserMetrics;
 import ch.islandsql.grammar.util.SyntaxErrorEntry;
 import ch.islandsql.grammar.util.SyntaxErrorListener;
 import ch.islandsql.grammar.util.TokenStreamUtil;
+import org.antlr.v4.runtime.ANTLRErrorListener;
+import org.antlr.v4.runtime.BailErrorStrategy;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CodePointCharStream;
 import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.DefaultErrorStrategy;
 import org.antlr.v4.runtime.ParserRuleContext;
+import org.antlr.v4.runtime.atn.PredictionMode;
+import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.antlr.v4.runtime.tree.ParseTree;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -43,6 +49,7 @@ public class IslandSqlDocument {
     private final List<SyntaxErrorEntry> syntaxErrors;
     private final LexerMetrics lexerMetrics;
     private final ParserMetrics parserMetrics;
+    private int llReparses = 0;
 
     /**
      * Constructor.
@@ -65,12 +72,12 @@ public class IslandSqlDocument {
         parser.addErrorListener(errorListener);
         long parserStartTime = System.nanoTime();
         long parserStartMemory = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
-        this.file = parser.file();
+        this.file = parse(builder, parser, parser::file);
         file.setTokenStream(tokenStream);
         parseSubtrees(builder, file, lexer, parser);
         long parserTime = System.nanoTime() - parserStartTime;
         long parserMemory = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory() - parserStartMemory;
-        this.parserMetrics = new ParserMetrics(parserTime, parserMemory, parser.getParseInfo());
+        this.parserMetrics = new ParserMetrics(parserTime, parserMemory, parser.getParseInfo(), builder.parsingStrategy, llReparses);
         this.syntaxErrors = errorListener.getSyntaxErrors();
     }
 
@@ -88,6 +95,40 @@ public class IslandSqlDocument {
     }
 
     /**
+     * Parses the token stream of the parser according to the parsing strategy of the builder.
+     *
+     * @param builder The builder with parameters used to build the IslandSqlDocument.
+     * @param parser The parser, positioned at the start of its token stream.
+     * @param startRule The method of the parser that represents the start rule.
+     * @param <T> The type of the context produced by the start rule.
+     * @return The context produced by the start rule.
+     */
+    private <T extends ParserRuleContext> T parse(Builder builder, IslandSqlParser parser, Supplier<T> startRule) {
+        if (builder.parsingStrategy == ParsingStrategy.LL) {
+            return startRule.get();
+        }
+        List<ANTLRErrorListener> errorListeners = new ArrayList<>(parser.getErrorListeners());
+        parser.removeErrorListeners();
+        parser.setErrorHandler(new BailErrorStrategy());
+        parser.forgetChannels();
+        parser.getInterpreter().setPredictionMode(PredictionMode.SLL);
+        try {
+            return startRule.get();
+        } catch (ParseCancellationException e) {
+            // syntax error with SLL, the input might still be valid with LL
+            parser.restoreChannels();
+            parser.reset();
+            llReparses++;
+        } finally {
+            // the parser is reused for subtrees and must always be left in its original state
+            errorListeners.forEach(parser::addErrorListener);
+            parser.setErrorHandler(new DefaultErrorStrategy());
+            parser.getInterpreter().setPredictionMode(PredictionMode.LL);
+        }
+        return startRule.get();
+    }
+
+    /**
      * Finds SQL and PL/pgSQL code in <code>create function</code>, <code>create procedure</code>,
      * and <code>do</code> statements, parses the code and adds the subtrees to the main parse tree.
      * Optionally removes the code as string from the parse tree.
@@ -98,7 +139,7 @@ public class IslandSqlDocument {
      * @param lexer The lexer used to produce the main parse tree.
      * @param parser The parser used to produce the main parse tree.
      */
-    private static void parseSubtrees(Builder builder, IslandSqlParser.FileContext file, IslandSqlLexer lexer, IslandSqlParser parser) {
+    private void parseSubtrees(Builder builder, IslandSqlParser.FileContext file, IslandSqlLexer lexer, IslandSqlParser parser) {
         if (builder.subtrees && (builder.dialect == IslandSqlDialect.POSTGRESQL || builder.dialect == IslandSqlDialect.GENERIC)) {
             try {
                 List<Class<? extends ParseTree>> desiredTypes = new ArrayList<>();
@@ -181,10 +222,10 @@ public class IslandSqlDocument {
      * @param parent Then node in the parse three which contains codeAsString and the subtree to be created
      * @return true if the child node containing codeAsString has been removed.
      */
-    private static boolean parseSubtree(Builder builder, IslandSqlLexer lexer, IslandSqlParser parser,
-                                        IslandSqlParser.StringContext codeAsString,
-                                        IslandSqlParser.ExpressionContext languageName,
-                                        ParserRuleContext parent) {
+    private boolean parseSubtree(Builder builder, IslandSqlLexer lexer, IslandSqlParser parser,
+                                 IslandSqlParser.StringContext codeAsString,
+                                 IslandSqlParser.ExpressionContext languageName,
+                                 ParserRuleContext parent) {
         String language = ConverterUtil.fromLanguage(languageName);
         if (codeAsString != null && (language.equals("sql") || language.equals("plpgsql"))) {
             CodePointCharStream charStream = CharStreams.fromString(ConverterUtil.fromString(codeAsString));
@@ -194,7 +235,9 @@ public class IslandSqlDocument {
             lexer.setCharPositionInLine(codeAsString.start.getCharPositionInLine() + ConverterUtil.startOffsetFromString(codeAsString));
             CommonTokenStream tokenStream = new CommonTokenStream(lexer);
             parser.setTokenStream(tokenStream);
-            IslandSqlParserRuleContext codeSubtree = language.equals("sql") ? parser.postgresqlSqlCode() : parser.postgresqlPlpgsqlCode();
+            IslandSqlParserRuleContext codeSubtree = language.equals("sql")
+                    ? parse(builder, parser, parser::postgresqlSqlCode)
+                    : parse(builder, parser, parser::postgresqlPlpgsqlCode);
             codeSubtree.setTokenStream(tokenStream);
             if (codeSubtree.children.size() > 1) {
                 if (codeSubtree.children.get(codeSubtree.children.size() - 1).getText().equals("<EOF>")) {
@@ -226,6 +269,7 @@ public class IslandSqlDocument {
         private boolean profile = false;
         private boolean subtrees = true;
         private boolean removeCode = false;
+        private ParsingStrategy parsingStrategy = ParsingStrategy.SLL_WITH_LL_FALLBACK;
 
         /**
          * Sets the SQL script to be parsed as string.
@@ -303,6 +347,19 @@ public class IslandSqlDocument {
          */
         public Builder removeCode(boolean removeCode) {
             this.removeCode = removeCode;
+            return this;
+        }
+
+        /**
+         * Sets the strategy to parse the SQL script and the code of the subtrees.
+         * Default is {@link ParsingStrategy#SLL_WITH_LL_FALLBACK SLL_WITH_LL_FALLBACK}.
+         * It is also used if null is passed.
+         *
+         * @param parsingStrategy The parsing strategy to be used.
+         * @return The builder instance.
+         */
+        public Builder parsingStrategy(ParsingStrategy parsingStrategy) {
+            this.parsingStrategy = parsingStrategy != null ? parsingStrategy : ParsingStrategy.SLL_WITH_LL_FALLBACK;
             return this;
         }
 
