@@ -3412,7 +3412,7 @@ javascriptDeclaration:
 
 // new syntax introduced in 23.4 (breaking change)
 // script contains also the start and end delimiters, e.g. {{, }}
-// the scope lexer puts the code between the delimiters on the hidden channel
+// the lexer puts the code between the delimiters on the hidden channel
 scriptBody:
     script=.*? // handles all kind of delimiters
 ;

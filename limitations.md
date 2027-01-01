@@ -292,7 +292,7 @@ create or replace function f return number as mle language javascript {{
 /
 ```
 
-The script ends at the first closing delimiter that is followed by a semicolon or a slash on its own line. Therefore, the closing delimiter must not be used in this way within the JavaScript code. Here's an example of an unsupported usage:
+The script ends at the first closing delimiter that is followed by a semicolon. Therefore, the closing delimiter must not be used in this way within the JavaScript code. Here's an example of an unsupported usage:
 
 ```sql
 create or replace function f return number as mle language javascript {{

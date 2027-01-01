@@ -34,6 +34,7 @@ public abstract class IslandSqlLexerBase extends Lexer {
     private String dollarIdentifier1;
     private int lastDollarIdentifierIndex = -1;
     private String mleDelimiter;
+    private int mleState; // number of matching tokens of "{is|as} mle language"
 
     /**
      * Constructor.
@@ -62,6 +63,9 @@ public abstract class IslandSqlLexerBase extends Lexer {
     @Override
     public void emit(Token token) {
         super.emit(token);
+        if (!scopeLexer && token.getChannel() == Token.DEFAULT_CHANNEL) {
+            handleMleLanguage(token);
+        }
         if (scopeLexer && (token.getType() == 3 || token.getType() > 3 && token.getStopIndex() == token.getStartIndex())) {
             // ID (3) and ANY_OTHER (last token, single character) are the only tokens of interest
             // WS (1) must be ignored and STRING (2) is not relevant
@@ -194,6 +198,61 @@ public abstract class IslandSqlLexerBase extends Lexer {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Switches to MLE_SCRIPT_MODE after "{is|as} mle language language_name".
+     * This is not done by a semantic predicate in the grammar because it
+     * would slow down the recognition of other tokens.
+     *
+     * @param token The emitted token on the default channel.
+     */
+    private void handleMleLanguage(Token token) {
+        int type = token.getType();
+        if (type == IslandSqlLexer.K_IS || type == IslandSqlLexer.K_AS) {
+            mleState = 1;
+        } else if (mleState > 0) {
+            if (mleState == 1 && type == IslandSqlLexer.K_MLE || mleState == 2 && type == IslandSqlLexer.K_LANGUAGE) {
+                mleState++;
+            } else {
+                if (mleState == 3 && type != IslandSqlLexer.SEMI && type != Token.EOF) {
+                    pushMode(IslandSqlLexer.MLE_SCRIPT_MODE);
+                }
+                mleState = 0;
+            }
+        }
+    }
+
+    /**
+     * Determines if the next token is a semicolon. Ignores whitespace and comments.
+     *
+     * @return Returns true if a semicolon or the end of the file follows.
+     */
+    public boolean isBeforeSemicolon() {
+        int i = 1;
+        while (true) {
+            int c = _input.LA(i);
+            if (c == ';' || c == IntStream.EOF) {
+                return true;
+            } else if (Character.isWhitespace(c)) {
+                i++;
+            } else if (c == '-' && _input.LA(i + 1) == '-') {
+                while (_input.LA(i) != '\n' && _input.LA(i) != IntStream.EOF) {
+                    i++;
+                }
+            } else if (c == '/' && _input.LA(i + 1) == '*') {
+                i += 2;
+                while (!(_input.LA(i) == '*' && _input.LA(i + 1) == '/')) {
+                    if (_input.LA(i) == IntStream.EOF) {
+                        return false;
+                    }
+                    i++;
+                }
+                i += 2;
+            } else {
+                return false;
+            }
+        }
     }
 
     /**
