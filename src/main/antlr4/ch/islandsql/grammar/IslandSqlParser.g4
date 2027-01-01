@@ -988,14 +988,15 @@ relationalProperties:
 // artificial clause to handle list of properties
 // wrong documentation domain_clause does not exists (part of datatype_domain in column_definition)
 // column definitions must be the last alternatives, otherwise "primary key (id)" is a column named "primary"
+// virtual columns must be handled before regular columns, otherwise "c as (a + b)" is a column with the data type "as(a + b)"
 relationalProperty:
       periodDefinition
     | outOfLineConstraint
     | outOfLineRefConstraint
     | supplementalLoggingProps
     | postgresqlLikeOptions
-    | columnDefinition
     | virtualColumnDefinition
+    | columnDefinition
 ;
 
 // wrong documentation in 23.4: expr should not be mandatory, it's part of the default clause
@@ -1172,11 +1173,14 @@ inlineRefConstraint:
 
 // wrong documentation in 23.4: optionality of unusable_edition_clause
 // materialized is not documented in SQL Language Reference 23.7
+// annotations_clause is not documented for virtual columns in SQL Language Reference 26
+// non-greedy data type, otherwise "visible" in "c visible as (a + b)" is consumed
 virtualColumnDefinition:
-    column=sqlName (typeName=datatypeDomain (K_COLLATE collate=sqlName)?)?
+    column=sqlName (typeName=datatypeDomain (K_COLLATE collate=sqlName)?)??
     (K_VISIBLE | K_INVISIBLE)? (K_GENERATED K_ALWAYS)? K_AS LPAR expr=expression RPAR
     (K_VIRTUAL | K_MATERIALIZED)?
     evaluationEditionClause? unusableEditionsClause constraints+=inlineConstraint*
+    annotationsClause?
 ;
 
 evaluationEditionClause:
