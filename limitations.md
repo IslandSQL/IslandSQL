@@ -14,6 +14,7 @@
 - [SQL\*Plus Substitution Variables](#sqlplus-substitution-variables)
 - [Variables in psql](#variables-in-psql)
 - [Conditional Compilation (Selection Directives)](#conditional-compilation-selection-directives)
+- [Inline JavaScript Code](#inline-javascript-code)
 - [Shallow Parsed Clauses](#shallow-parsed-clauses)
 - [PostgreSQL Bitwise XOR Operator `#`](#postgresql-bitwise-xor-operator-)
 - [Inquiry Directives](#inquiry-directives)
@@ -277,6 +278,38 @@ end my_pkg;
 
 The grammar expects a plsqlDataType after `subtype my_real is` but got a selectionDirective.
 
+## Inline JavaScript Code
+
+The JavaScript code of an inline MLE call specification is not parsed. Only the delimiters are visible for the parser. Any token can be used as delimiter. Opening brackets such as `{{`, `<<`, `((` or `[` end on the same number of corresponding closing brackets. All other delimiters such as `XX` or `||` end on the same token. The code between the delimiters is on the hidden channel of the token stream.
+
+Here's an example of a supported usage:
+
+```sql
+create or replace function f return number as mle language javascript {{
+   const a = 1;
+   return a;
+}};
+/
+```
+
+The script ends at the first closing delimiter that is followed by a semicolon or a slash on its own line. Therefore, the closing delimiter must not be used in this way within the JavaScript code. Here's an example of an unsupported usage:
+
+```sql
+create or replace function f return number as mle language javascript {{
+   const a = {b: {c: 1}};
+   return a.b.c;
+}};
+/
+```
+
+Use `{b: {c: 1} };` instead of `{b: {c: 1}};` to avoid the problem.
+
+This is more likely with a single bracket as delimiter. For example, `( )` cannot be used if the code contains `f(a);`.
+
+The opening delimiter consists of all identical symbols at the beginning. Therefore, code starting with the same symbol as the delimiter must be separated by whitespace. Use `{{ {` instead of `{{{`, if the delimiter is `{{`.
+
+JavaScript code passed as string, e.g. `q'[return 1;]'`, is visible for the parser as a single token.
+
 ## Shallow Parsed Clauses
 
 The following clauses contain a flat sequence of tokens:
@@ -287,7 +320,7 @@ The following clauses contain a flat sequence of tokens:
 | [create_table](https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/CREATE-TABLE.html#GUID-F9CE0CC3-13AE-4744-A43C-EAC7A71AAAB6__GUID-1C10C8E9-09A7-45F3-B8B6-A6FC92CFBAA6)                 | Everything except `relational_properties`, `annotations_clause` and `subquery`                                                                                                                                                                                                                                                                                                                                                                                      |
 | [explain_plan](https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/EXPLAIN-PLAN.html#GUID-FD540872-4ED3-4936-96A2-362539931BA0__GUID-BDCC3613-9F65-476A-BEBC-4793321BF7A2)                 | SQL statements in `for statement clause` that are not in scope of IslandSQL                                                                                                                                                                                                                                                                                                                                                                                         |
 | [inline_external_table](https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/SELECT.html#GUID-CFA006CA-6FF1-4972-821E-6996142A51C6__GUID-AC907F76-4436-4D28-9EAB-FD3D93AE5648)              | Driver-specific `access parameters`, see [Oracle Database Administrator's Guide: Using Inline External Tables](https://docs.oracle.com/en/database/oracle/oracle-database/23/admin/managing-tables.html#GUID-621E5DDE-36D9-4661-9D14-80DE35858C3F), [Oracle Database Utilities: External Tables](https://docs.oracle.com/en/database/oracle/oracle-database/23/sutil/oracle-external-tables.html#GUID-038ED956-A6EE-4C6D-B7C9-0D406B8088B6)                         |
-| [javascript_declaration](https://docs.oracle.com/en/database/oracle/oracle-database/23/lnpls/call-specification.html#GUID-C5F117AE-E9A2-499B-BA6A-35D072575BAD__GUID-59B2D1AA-DB1E-4E23-BEA2-51EFCC1F2098) | JavaScript `code`                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| [javascript_declaration](https://docs.oracle.com/en/database/oracle/oracle-database/23/lnpls/call-specification.html#GUID-C5F117AE-E9A2-499B-BA6A-35D072575BAD__GUID-59B2D1AA-DB1E-4E23-BEA2-51EFCC1F2098) | JavaScript `code`, see [Inline JavaScript Code](#inline-javascript-code)                                                                                                                                                                                                                                                                                                                                                                                            |
 | [modified_external_table](https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/SELECT.html#GUID-CFA006CA-6FF1-4972-821E-6996142A51C6__GUID-BC324A59-5780-461E-8DDF-F8ABCEFD741B)            | Driver-specific `access parameters`, see [Oracle Database Administrator's Guide: Overriding Parameters for External Tables in a Query](https://docs.oracle.com/en/database/oracle/oracle-database/23/admin/managing-tables.html#GUID-6E4219FF-A557-452E-A6E9-96C38BA87EE0), [Oracle Database Utilities: External Tables](https://docs.oracle.com/en/database/oracle/oracle-database/23/sutil/oracle-external-tables.html#GUID-038ED956-A6EE-4C6D-B7C9-0D406B8088B6) |
 | [physical_attributes_clause](https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/CREATE-MATERIALIZED-VIEW.html#GUID-EE262CA4-01E5-4618-B659-6165D993CA1B__I2116626)                        | Complete clause                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | [physical_properties](https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/CREATE-MATERIALIZED-VIEW.html#GUID-EE262CA4-01E5-4618-B659-6165D993CA1B__I2147304)                               | Complete clause                                                                                                                                                                                                                                                                                                                                                                                                                                                     |

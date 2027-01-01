@@ -33,6 +33,7 @@ public abstract class IslandSqlLexerBase extends Lexer {
     private String quoteDelimiter1;
     private String dollarIdentifier1;
     private int lastDollarIdentifierIndex = -1;
+    private String mleDelimiter;
 
     /**
      * Constructor.
@@ -193,6 +194,42 @@ public abstract class IslandSqlLexerBase extends Lexer {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Determines if the current token consists of a single, optionally repeated character.
+     *
+     * @return Returns true if all characters of the current token are the same.
+     */
+    public boolean isSameCharacter() {
+        return getText().codePoints().distinct().count() == 1;
+    }
+
+    /**
+     * Saves the expected closing delimiter of an MLE script as "mleDelimiter".
+     * The current token is the opening delimiter. The closing delimiter is the same,
+     * except for opening brackets, which are replaced by the corresponding closing brackets.
+     * Must be implemented as function returning a boolean value to ensure
+     * it is executed.
+     *
+     * @return Returns always true.
+     */
+    @SuppressWarnings("SameReturnValue")
+    public boolean saveMleDelimiter() {
+        mleDelimiter = getText();
+        if (isSameCharacter()) {
+            mleDelimiter = mleDelimiter.replace('{', '}').replace('<', '>').replace('(', ')').replace('[', ']');
+        }
+        return true;
+    }
+
+    /**
+     * Determines if the current token is the closing delimiter saved in "mleDelimiter".
+     *
+     * @return Returns true if the current token matches mleDelimiter.
+     */
+    public boolean checkMleDelimiter() {
+        return getText().equals(mleDelimiter);
     }
 
     /**
