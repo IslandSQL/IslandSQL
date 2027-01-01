@@ -999,8 +999,9 @@ relationalProperty:
 ;
 
 // wrong documentation in 23.4: expr should not be mandatory, it's part of the default clause
+// non-greedy data type, otherwise the start of a column option as in "c not null" or "c visible" is consumed
 columnDefinition:
-    column=sqlName typeName=datatypeDomain?
+    column=sqlName typeName=datatypeDomain??
     postgresqlStorage?
     postgresqlCompression?
     (
