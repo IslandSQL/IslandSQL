@@ -30,17 +30,7 @@ Code that has been wrapped with the [wrap](https://docs.oracle.com/en/database/o
 
 The grammar allows keywords to be used as identifiers. This makes the grammar robust and supports the fact that OracleDB allows the use of keywords in various places.
 
-However, there are cases where this leads to an unexpected parse tree, even if no keywords as identifiers are used. Here's an example: 
-
-```sql
-select *
-  from emp
-  left join dept on emp.deptno = dept.deptno;
-```
-
-In this case `left` is treated as a table alias of `emp`, since `join dept on emp.deptno = dept.deptno` is a valid [`innerCrossJoinClause`](https://islandsql.github.io/IslandSQL/grammar.html#innerCrossJoinClause) and the priority of the evaluation in ANTLR4 matches the order in the grammar.
-
-Solving this issue is not simple, especially since OracleDB allows the use of `left` or `right` as valid table names and table aliases. Here's an another example:
+A keyword after a table or an expression can be an alias or the start of the next clause. The grammar treats it as an alias only if the statement cannot be parsed otherwise. Here's an example:
 
 ```sql
 with
@@ -52,7 +42,17 @@ select *
  right join dept on right.deptno = dept.deptno;
 ```
 
-In this example OracleDB selects 15 rows (an empty emp for deptno `40`). The token `right` on the last line is therefore treated as part of the [`outerJoinClause`](https://islandsql.github.io/IslandSQL/grammar.html#outerJoinClause) by OracleDB and not as a table alias.
+In this example OracleDB selects 15 rows (an empty emp for deptno `40`). The token `right` on the last line is therefore treated as part of the [`outerJoinClause`](https://islandsql.github.io/IslandSQL/grammar.html#outerJoinClause) by OracleDB and not as a table alias. IslandSQL produces the same result.
+
+In the next example, the first `left` is treated as a table alias of `emp`, since the statement cannot be parsed otherwise:
+
+```sql
+select *
+  from emp left
+  left join dept on left.deptno = dept.deptno;
+```
+
+However, there are still cases where a keyword can be parsed as an identifier or as part of a clause and IslandSQL's choice differs from that of the DBMS. This leads to an unexpected parse tree without a parse error.
 
 Prohibiting keywords as identifiers in certain places could lead to parse errors for working SQL. Therefore, the production of a false parse tree due to the support of keywords as identifiers is considered acceptable.
 
