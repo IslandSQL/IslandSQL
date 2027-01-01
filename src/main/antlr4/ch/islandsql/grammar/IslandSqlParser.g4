@@ -6377,7 +6377,9 @@ binaryOperator:
     | EXCL_TILDE                                # postgresqlBinaryOperator
     | GT_GT                                     # postgresqlBinaryOperator
     | LT_LT                                     # postgresqlBinaryOperator
-    | LT_MINUS_GT                               # postgresqlBinaryOperator
+    | LT_EQUALS_GT                              # postgresqlBinaryOperator      // also OracleDB, vector distance
+    | LT_MINUS_GT                               # postgresqlBinaryOperator      // also OracleDB, vector distance
+    | LT_NUM_GT                                 # postgresqlBinaryOperator      // also OracleDB, vector distance
     | MINUS_GT                                  # postgresqlBinaryOperator
     | NUM                                       # postgresqlBinaryOperator
     | QUEST                                     # postgresqlBinaryOperator
