@@ -2638,8 +2638,8 @@ qualifyClause:
 ;
 
 queryBlockSetOperator:
-      K_DISTINCT                                                                # distinctQbOperator
-    | K_DISTINCT K_ON LPAR exprs+=expression (COMMA exprs+=expression)* RPAR    # distinctOnQbOperator // PostgreSQL
+      K_DISTINCT K_ON LPAR exprs+=expression (COMMA exprs+=expression)* RPAR    # distinctOnQbOperator // PostgreSQL
+    | K_DISTINCT                                                                # distinctQbOperator
     | K_UNIQUE                                                                  # distinctQbOperator
     | K_ALL                                                                     # allQbOperator
 ;
