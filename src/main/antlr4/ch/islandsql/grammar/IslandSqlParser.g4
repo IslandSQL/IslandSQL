@@ -2036,8 +2036,9 @@ singleTableInsert:
     errorLoggingClause?
 ;
 
+// the alias is non-greedy to ensure that the values keyword is not parsed as alias, if possible
 insertIntoClause:
-    K_INTO dmlTableExpressionClause K_AS? tAlias=sqlName? // as keyword is allowed in PostgreSQL
+    K_INTO dmlTableExpressionClause (K_AS tAlias=sqlName | tAlias=sqlName)?? // as keyword is allowed in PostgreSQL
     (LPAR columns+=columnReference (COMMA columns+=columnReference)* RPAR)?
 ;
 
