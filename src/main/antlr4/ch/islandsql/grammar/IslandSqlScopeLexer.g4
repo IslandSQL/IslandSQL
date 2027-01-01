@@ -44,6 +44,12 @@ fragment SQL_END:
     | SLASH_END
     | PSQL_EXEC
 ;
+fragment MLE_DELIMITER:
+      NAME
+    | [0-9]+
+    | ':=' | '=>' | '!=' | '~=' | '^=' | '<=' | '>='
+    | ~[ \t\r\n;.'"_0-9\p{Alpha}]+ {isSameCharacter()}? // e.g. {{, [, ||, %%%
+;
 fragment CONTINUE_LINE: '-' HSPACE? SINGLE_NL?;
 fragment SQLPLUS_TEXT: (~[\r\n]|CONTINUE_LINE);
 fragment SQLPLUS_END: EOF|SINGLE_NL;
@@ -489,8 +495,7 @@ UNIT: SQL_END -> popMode;
 
 // variant ending on semicolon after the closing delimiter of the script
 UNIT_MLE_LANGUAGE:
-    ('is'|'as') COMMENT_OR_WS+ 'mle' COMMENT_OR_WS+ 'language' COMMENT_OR_WS+ NAME COMMENT_OR_WS*
-        ('pure' COMMENT_OR_WS*)? -> more, mode(MLE_SCRIPT_MODE)
+    ('is'|'as') COMMENT_OR_WS+ 'mle' COMMENT_OR_WS+ 'language' COMMENT_OR_WS+ NAME -> mode(MLE_SCRIPT_MODE)
 ;
 
 // variants using as keyword which is do not start a declare section
@@ -509,36 +514,27 @@ UNIT_QUOTED_ID: QUOTED_ID -> more;
 UNIT_ANY_OTHER: . -> more;
 
 /*----------------------------------------------------------------------------*/
-// MLE Script Mode (MLE), only the delimiters of the script are visible
+// MLE Script Mode (MLE), handles everything up to the opening delimiter
 /*----------------------------------------------------------------------------*/
 
 mode MLE_SCRIPT_MODE;
 
-// fail-safe, process tokens that are waiting to be assigned after "more"
-MLE_EOF: EOF -> popMode;
+MLE_WS: (WS|ML_COMMENT|ML_COMMENT_ORCL|'--' ~[\r\n]*)+; // without comments starting with //
+MLE_PURE: 'pure';
+MLE_START: MLE_DELIMITER {saveMleDelimiter()}? -> mode(MLE_CODE_MODE);
 
-MLE_CURLY_START: '{{' -> mode(MLE_CURLY_MODE);
-MLE_ANGLE_START: '<<' -> mode(MLE_ANGLE_MODE);
-MLE_PAREN_START: '((' -> mode(MLE_PAREN_MODE);
-
-// strings and all other delimiters, ends on the first semicolon
+// string containing the script, ends on the first semicolon
 MLE_STRING: STRING -> more, mode(FUNCTION_MODE);
 MLE_ANY_OTHER: . -> more, mode(FUNCTION_MODE);
 
-mode MLE_CURLY_MODE;
+/*----------------------------------------------------------------------------*/
+// MLE Code Mode (MC), hides the code up to the closing delimiter
+/*----------------------------------------------------------------------------*/
 
-MLE_CURLY_END: '}}' COMMENT_OR_WS* SQL_END -> popMode;
-MLE_CURLY_CODE: (~'}'+|'}') -> channel(HIDDEN);
+mode MLE_CODE_MODE;
 
-mode MLE_ANGLE_MODE;
-
-MLE_ANGLE_END: '>>' COMMENT_OR_WS* SQL_END -> popMode;
-MLE_ANGLE_CODE: (~'>'+|'>') -> channel(HIDDEN);
-
-mode MLE_PAREN_MODE;
-
-MLE_PAREN_END: '))' COMMENT_OR_WS* SQL_END -> popMode;
-MLE_PAREN_CODE: (~')'+|')') -> channel(HIDDEN);
+MC_END: MLE_DELIMITER {checkMleDelimiter()}? COMMENT_OR_WS* SQL_END -> popMode;
+MC_CODE: (ID|.) -> channel(HIDDEN);
 
 /*----------------------------------------------------------------------------*/
 // PostgreSQL Function Mode (FUNC)

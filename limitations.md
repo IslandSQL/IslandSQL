@@ -280,7 +280,7 @@ The grammar expects a plsqlDataType after `subtype my_real is` but got a selecti
 
 ## Inline JavaScript Code
 
-The JavaScript code of an inline MLE call specification is not parsed. If it is enclosed by `{{ }}`, `<< >>` or `(( ))`, then only the delimiters are visible for the parser. The code between the delimiters is on the hidden channel of the token stream.
+The JavaScript code of an inline MLE call specification is not parsed. Only the delimiters are visible for the parser. Any token can be used as delimiter. Opening brackets such as `{{`, `<<`, `((` or `[` end on the same number of corresponding closing brackets. All other delimiters such as `XX` or `||` end on the same token. The code between the delimiters is on the hidden channel of the token stream.
 
 Here's an example of a supported usage:
 
@@ -304,7 +304,11 @@ create or replace function f return number as mle language javascript {{
 
 Use `{b: {c: 1} };` instead of `{b: {c: 1}};` to avoid the problem.
 
-Other delimiters are supported only if the code does not contain a semicolon. This restriction does not apply to code passed as string, e.g. `q'[return 1;]'`.
+This is more likely with a single bracket as delimiter. For example, `( )` cannot be used if the code contains `f(a);`.
+
+The opening delimiter consists of all identical symbols at the beginning. Therefore, code starting with the same symbol as the delimiter must be separated by whitespace. Use `{{ {` instead of `{{{`, if the delimiter is `{{`.
+
+JavaScript code passed as string, e.g. `q'[return 1;]'`, is visible for the parser as a single token.
 
 ## Shallow Parsed Clauses
 
