@@ -481,11 +481,17 @@ UNIT_EOF: EOF -> popMode;
 
 // variants ending on semicolon
 UNIT_JAVA: ('is'|'as') COMMENT_OR_WS+ 'language' COMMENT_OR_WS+ 'java' COMMENT_OR_WS+ 'name' MORE_TO_SQL_END -> popMode;
-UNIT_MLE: ('is'|'as') COMMENT_OR_WS+ 'mle' COMMENT_OR_WS+ ('module'|'language') MORE_TO_SQL_END -> popMode;
+UNIT_MLE_MODULE: ('is'|'as') COMMENT_OR_WS+ 'mle' COMMENT_OR_WS+ 'module' MORE_TO_SQL_END -> popMode;
 UNIT_C: ('is'|'as') COMMENT_OR_WS+ ('language' COMMENT_OR_WS+ 'c'|'external') MORE_TO_SQL_END -> popMode;
 UNIT_PG_CODE: 'as' {getDialect() != IslandSqlDialect.ORACLEDB}? COMMENT_OR_WS+ STRING -> more, mode(FUNCTION_MODE);
 UNIT_PG_SQL_FUNC: 'returns' -> more, mode(FUNCTION_MODE);
 UNIT: SQL_END -> popMode;
+
+// variant ending on semicolon after the closing delimiter of the script
+UNIT_MLE_LANGUAGE:
+    ('is'|'as') COMMENT_OR_WS+ 'mle' COMMENT_OR_WS+ 'language' COMMENT_OR_WS+ NAME COMMENT_OR_WS*
+        ('pure' COMMENT_OR_WS*)? -> more, mode(MLE_SCRIPT_MODE)
+;
 
 // variants using as keyword which is do not start a declare section
 UNIT_CAST: 'cast' COMMENT_OR_WS* '(' -> more, pushMode(PARENTHESES_MODE);
@@ -501,6 +507,38 @@ UNIT_STRING: STRING -> more;
 UNIT_ID: ID -> more;
 UNIT_QUOTED_ID: QUOTED_ID -> more;
 UNIT_ANY_OTHER: . -> more;
+
+/*----------------------------------------------------------------------------*/
+// MLE Script Mode (MLE), only the delimiters of the script are visible
+/*----------------------------------------------------------------------------*/
+
+mode MLE_SCRIPT_MODE;
+
+// fail-safe, process tokens that are waiting to be assigned after "more"
+MLE_EOF: EOF -> popMode;
+
+MLE_CURLY_START: '{{' -> mode(MLE_CURLY_MODE);
+MLE_ANGLE_START: '<<' -> mode(MLE_ANGLE_MODE);
+MLE_PAREN_START: '((' -> mode(MLE_PAREN_MODE);
+
+// strings and all other delimiters, ends on the first semicolon
+MLE_STRING: STRING -> more, mode(FUNCTION_MODE);
+MLE_ANY_OTHER: . -> more, mode(FUNCTION_MODE);
+
+mode MLE_CURLY_MODE;
+
+MLE_CURLY_END: '}}' COMMENT_OR_WS* SQL_END -> popMode;
+MLE_CURLY_CODE: (~'}'+|'}') -> channel(HIDDEN);
+
+mode MLE_ANGLE_MODE;
+
+MLE_ANGLE_END: '>>' COMMENT_OR_WS* SQL_END -> popMode;
+MLE_ANGLE_CODE: (~'>'+|'>') -> channel(HIDDEN);
+
+mode MLE_PAREN_MODE;
+
+MLE_PAREN_END: '))' COMMENT_OR_WS* SQL_END -> popMode;
+MLE_PAREN_CODE: (~')'+|')') -> channel(HIDDEN);
 
 /*----------------------------------------------------------------------------*/
 // PostgreSQL Function Mode (FUNC)
