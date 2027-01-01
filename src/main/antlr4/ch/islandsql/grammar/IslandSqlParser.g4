@@ -6143,9 +6143,12 @@ xmlTableColumn:
     )
 ;
 
+// parentheses are optional for remote functions. Without parentheses it can also be a pseudocolumn of a remote sequence,
+// e.g. seq.nextval@dblink. Handled here, since a dedicated alternative in expression requires LL for dblinks with a domain.
 functionExpression:
-    name=sqlName (COMMAT dblink=qualifiedName)? LPAR ((params+=functionParameter (COMMA params+=functionParameter)*)? | functionParameterSuffix?) RPAR
-    functionExpressionOptions+=functionExpressionOption*
+      name=sqlName (COMMAT dblink=qualifiedName)? LPAR ((params+=functionParameter (COMMA params+=functionParameter)*)? | functionParameterSuffix?) RPAR
+      functionExpressionOptions+=functionExpressionOption*
+    | name=sqlName COMMAT dblink=qualifiedName
 ;
 
 // artificial clause since in OracleDB 23.26.1.1.0 the aggregateFilterClause after the overClause
@@ -7481,7 +7484,7 @@ psqlStringVariable:
 
 // PostgreSQL
 psqlExtschemaVariable:
-    COMMAT K_EXTSCHEMA (COLON name=unquotedId)? COMMAT
+    (COMMAT | POSTGRESQL_OPERATOR) K_EXTSCHEMA (COLON name=unquotedId)? (COMMAT | POSTGRESQL_OPERATOR) // depends on dialect
 ;
 
 psqlVariableTest:

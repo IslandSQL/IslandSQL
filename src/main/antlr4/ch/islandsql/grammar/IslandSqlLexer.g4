@@ -1011,7 +1011,7 @@ COLON: ':';
 COLON_EQUALS: ':=';    // no WS allowed between chars in field_definition of OracleDB
 COLON_COLON: '::';     // no WS allowed between COLONs in PostgreSQL
 COMMA: ',';
-COMMAT: '@';
+COMMAT: '@' {getDialect() != IslandSqlDialect.POSTGRESQL}?; // is a POSTGRESQL_OPERATOR in PostgreSQL
 DOLLAR: '$';
 DOLLAR_END: '$end';
 DOLLAR_ELSE: '$else';
