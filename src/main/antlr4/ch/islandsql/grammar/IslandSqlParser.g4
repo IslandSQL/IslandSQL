@@ -4617,7 +4617,7 @@ expression:
     | left=expression K_MULTISET operator=K_UNION
         (K_ALL|K_DISTINCT)? right=expression                    # multisetExpression
     | expr=expression LPAR PLUS RPAR                            # outerJoinExpression
-    // starting with 23.2 a condition is treated as a synonym to an expressio
+    // starting with 23.2 a condition is treated as a synonym to an expression
     | left=expression
         operator=simpleComparisonOperator
         groupOperator=(K_ANY|K_SOME|K_ALL)
@@ -6242,8 +6242,9 @@ indexIteratorChoice:
 
 // PL/SQL only, the lexer does not produce the keywords for the POSTGRESQL dialect, where % is the modulo operator
 // simplified, combines named_cursor_attribute and implicit_cursor_attribute
+// host cursors must be handled first, otherwise ":h" is a qualifiedName with a psqlVariable
 cursorAttributeExpression:
-    (cursor=qualifiedName | hostCursor=placeholderExpression) PERCNT
+    (hostCursor=placeholderExpression | cursor=qualifiedName) PERCNT
     (
           attr=(K_FOUND | K_ISOPEN | K_NOTFOUND | K_ROWCOUNT)
         | attr=K_BULK_ROWCOUNT LPAR index=expression RPAR
