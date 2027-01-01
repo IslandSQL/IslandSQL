@@ -1863,7 +1863,7 @@ delete:
     (
           K_ONLY? dmlTableExpressionClause AST?             // PostgreSQL: only, *
         | K_ONLY LPAR dmlTableExpressionClause RPAR
-    ) K_AS? talias=sqlName?                                 // PostgreSQL: as
+    ) (K_AS talias=sqlName | talias=sqlName)??              // PostgreSQL: as
     fromUsingClause?
     whereClause?
     waitClause?
@@ -1904,7 +1904,7 @@ returningAlias:
 
 // OLD and NEW are introduced in OracleDB 23.2
 sourceItem:
-    (K_OLD | K_NEW)? expr=expression (K_AS? alias=sqlName)? // PostgreSQL allows to define an alias
+    (K_OLD | K_NEW)? expr=expression (K_AS? alias=sqlName)?? // PostgreSQL allows to define an alias
 ;
 
 dataItem:
@@ -2248,7 +2248,7 @@ merge:
 // artifical clause, undocumented: database link and subquery
 // simplified using database link and subquery
 mergeIntoClause:
-    K_INTO K_ONLY? dmlTableExpressionClause K_AS? talias=sqlName? // PostgreSQL: only, as
+    K_INTO K_ONLY? dmlTableExpressionClause (K_AS talias=sqlName | talias=sqlName)?? // PostgreSQL: only, as
 ;
 
 // artifical clause, undocumented: database link, table function
@@ -2487,7 +2487,7 @@ selectList:
 
 // all variants handled as expression
 selectItem:
-    expr=expression (K_AS? cAlias=sqlName)?
+    expr=expression (K_AS? cAlias=sqlName)??
 ;
 
 whereClause:
@@ -2548,7 +2548,7 @@ modelColumnClauses:
 ;
 
 modelColumn:
-    expr=expression (K_AS? alias=sqlName)?
+    expr=expression (K_AS? alias=sqlName)??
 ;
 
 mainModel:
@@ -2671,14 +2671,16 @@ fromClause:
     K_FROM items+=fromItem (COMMA items+=fromItem)*
 ;
 
+// optional aliases are non-greedy in this grammar. Keywords are allowed as alias, but a keyword is parsed as alias
+// only if the statement cannot be parsed otherwise. Example: left in "from emp left join dept on ...".
 // handles table aliases for all from items, simplifies from items in parentheses
 // table_tags_clause is valid only within create_json_relational_duality_view
 // identified_by_clause is valid only within create_json_relational_duality_view
 fromItem:
-      tableReference tableAlias? identifiedByClause? tableTagsClause? sampleClausePostgresql?   # tableReferenceFromItem
-    | fromItem joins+=joinVariant+                                                              # joinClause
-    | inlineAnalyticView tableAlias?                                                            # inlineAnalyticViewFromItem
-    | LPAR fromItem RPAR tableAlias?                                                            # parenFromItem
+      tableReference tableAlias?? identifiedByClause? tableTagsClause? sampleClausePostgresql?   # tableReferenceFromItem
+    | fromItem joins+=joinVariant+                                                               # joinClause
+    | inlineAnalyticView tableAlias??                                                            # inlineAnalyticViewFromItem
+    | LPAR fromItem RPAR tableAlias??                                                            # parenFromItem
 ;
 
 // PostgreSQL allows caliases
@@ -2831,7 +2833,7 @@ pivotClause:
 ;
 
 pivotClauseAggregateFunction:
-    aggregateFunction=sqlName LPAR expr=expression RPAR (K_AS? alias=sqlName)?
+    aggregateFunction=sqlName LPAR expr=expression RPAR (K_AS? alias=sqlName)??
 ;
 
 pivotForClause:
@@ -2847,7 +2849,7 @@ pivotInClause:
 ;
 
 pivotInClauseExpression:
-    expr=expression (K_AS? alias=sqlName)?
+    expr=expression (K_AS? alias=sqlName)??
 ;
 
 unpivotClause:
@@ -3012,7 +3014,7 @@ nestedClause:
         (
               (PERIOD keys+=jsonObjectKey)+
             | (COMMA jsonBasicPathExpression)
-        )? jsonTableOnErrorClause? jsonTableOnEmptyClause? jsonColumnsClause talias=sqlName?
+        )? jsonTableOnErrorClause? jsonTableOnEmptyClause? jsonColumnsClause talias=sqlName??
 ;
 
 joinToOneClause:
@@ -3124,7 +3126,7 @@ update:
     (
           K_ONLY? dmlTableExpressionClause AST?         // PostgreSQL: only, *
         | K_ONLY LPAR dmlTableExpressionClause RPAR
-    ) K_AS? talias=sqlName?                             // PostgreSQL: as
+    ) (K_AS talias=sqlName | talias=sqlName)??          // PostgreSQL: as
     updateSetClause
     fromUsingClause?
     whereClause?
@@ -4689,7 +4691,7 @@ postgresqlSubscript:
 // not part of expression to avoid left-recursive use of this rule
 // used in PL/SQL elements instead of expression for PL/pgSQL compatiblity
 postgresqlSqlExpression:
-    expr=expression (K_AS? cAlias=sqlName)?
+    expr=expression (K_AS? cAlias=sqlName)??
     fromClause?
     whereClause?
     groupByClause?
@@ -6048,7 +6050,7 @@ xmlAttributeItem:
 ;
 
 xmlelementValue:
-    COMMA expr=expression (K_AS? alias=sqlName)?
+    COMMA expr=expression (K_AS? alias=sqlName)??
 ;
 
 xmlexists:
@@ -6299,7 +6301,7 @@ miningAttributeClause:
 // undocumented: optionality of "as"
 miningAttribute:
       (schema=sqlName PERIOD)? table=sqlName PERIOD AST
-    | expr=expression (K_AS? alias=sqlName)?
+    | expr=expression (K_AS? alias=sqlName)??
 ;
 
 overClause:
