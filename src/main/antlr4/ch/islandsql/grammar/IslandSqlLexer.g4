@@ -34,6 +34,13 @@ fragment TO_SQLPLUS_END: ((HSPACE|CONTINUE_LINE) SQLPLUS_TEXT*)? SQLPLUS_END;
 fragment INT: [0-9]+ (LOWBAR [0-9]+)*; // PostgreSQL allows underscores for visual grouping
 fragment IN_AND_NESTED_COMMENT: ('/'*? ML_COMMENT | ('/'* | '*'*) ~[/*])*? '*'*?;
 fragment STRING_WITH_ESCAPE_CHARS: (['] ('\\'? .)*? ['])+;
+fragment MLE_DELIMITER:
+      ID
+    | QUOTED_ID
+    | [0-9]+
+    | ':=' | '=>' | '!=' | '~=' | '^=' | '<=' | '>='
+    | ~[ \t\r\n;.'"_0-9\p{Alpha}]+ {isSameCharacter()}? // e.g. {{, [, ||, %%%
+;
 fragment COMMENT_OR_WS: ML_HINT|ML_COMMENT|SL_HINT|SL_COMMENT|WS;
 
 // simplified ranges based on https://www.unicode.org/Public/16.0.0/ucd/emoji/emoji-data.txt
@@ -1176,3 +1183,40 @@ PSQL_EXEC: (WS|ML_COMMENT|ML_HINT)* ('\\g'|'\\crosstabview') ~[\n]* (EOF|SINGLE_
 /*----------------------------------------------------------------------------*/
 
 ANY_OTHER: .;
+
+/*----------------------------------------------------------------------------*/
+// MLE Script Mode (MLE)
+// No rule in this grammar enters this mode. IslandSqlLexerBase.handleMleLanguage() does it
+// after the tokens "{is|as} mle language <language_name>", because the parser needs them as
+// separate tokens, and semantic predicates on the delimiters would slow down the lexer.
+/*----------------------------------------------------------------------------*/
+
+mode MLE_SCRIPT_MODE;
+
+MLE_WS: WS -> type(WS), channel(HIDDEN);
+MLE_ML_COMMENT: (ML_COMMENT|ML_COMMENT_ORCL) -> type(ML_COMMENT), channel(HIDDEN);
+MLE_SL_COMMENT: SL_COMMENT -> type(SL_COMMENT), channel(HIDDEN);
+MLE_PURE: K_PURE -> type(K_PURE);
+MLE_START: MLE_DELIMITER {saveMleDelimiter()}? -> mode(MLE_CODE_MODE);
+
+// string containing the script
+MLE_STRING: STRING -> type(STRING), popMode;
+MLE_N_STRING: N_STRING -> type(N_STRING), popMode;
+MLE_E_STRING: E_STRING -> type(E_STRING), popMode;
+MLE_B_STRING: B_STRING -> type(B_STRING), popMode;
+MLE_X_STRING: X_STRING -> type(X_STRING), popMode;
+MLE_U_AMP_STRING: U_AMP_STRING -> type(U_AMP_STRING), popMode;
+MLE_Q_STRING: Q_STRING -> type(Q_STRING), popMode;
+MLE_NQ_STRING: NQ_STRING -> type(NQ_STRING), popMode;
+MLE_DOLLAR_STRING: DOLLAR_STRING -> type(DOLLAR_STRING), popMode;
+MLE_DOLLAR_ID_STRING: DOLLAR_ID_STRING -> type(DOLLAR_ID_STRING), popMode;
+MLE_ANY_OTHER: . -> type(ANY_OTHER), popMode;
+
+/*----------------------------------------------------------------------------*/
+// MLE Code Mode (MC), hides the code up to the closing delimiter
+/*----------------------------------------------------------------------------*/
+
+mode MLE_CODE_MODE;
+
+MC_END: MLE_DELIMITER {checkMleDelimiter() && isBeforeSemicolon()}? -> popMode;
+MC_CODE: (ID|.) -> channel(HIDDEN);
