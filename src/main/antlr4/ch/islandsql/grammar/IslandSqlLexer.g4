@@ -1035,9 +1035,11 @@ LPAR: '(';
 LSQB: '[';
 LT: '<';
 LT_EQUALS: '<=';
+LT_EQUALS_GT: '<=>';
 LT_GT: '<>';
 LT_LT: '<<';
 LT_MINUS_GT: '<->';
+LT_NUM_GT: '<#>';
 MINUS: '-';
 MINUS_GT: '->';
 NUM: '#';
@@ -1063,6 +1065,9 @@ VERBAR_VERBAR: '||';
 
 // based on https://stackoverflow.com/questions/24194110/antlr4-negative-lookahead-in-lexer
 
+// Not recognised in OracleDB, otherwise an operator followed by a sign such as "!=-" in "a!=-1" is a single operator.
+// The dialect is checked at the end of the rules, at the beginning it slows down the lexer considerably.
+
 // operator not ending on '+' nor '-'
 POSTGRESQL_OPERATOR:
     (
@@ -1070,7 +1075,7 @@ POSTGRESQL_OPERATOR:
         | ('+'|'-' {_input.LA(1) != '-'}?)+ [<>=~!@#%^&|`?] // start single-line comment not allowed
         | '/' {_input.LA(1) != '*'}? // start of multiline comment not allowed
         | '*' {_input.LA(1) != '/'}? // end of multiline comment not allowed
-    )+
+    )+ {getDialect() != IslandSqlDialect.ORACLEDB}?
 ;
 // operator can end on '+' or '-' if it contains one of these characters: [~!@#%^&|`?]
 POSTGRESQL_OPERATOR_ENDING_ON_PLUS_OR_MINUS:
@@ -1082,7 +1087,7 @@ POSTGRESQL_OPERATOR_ENDING_ON_PLUS_OR_MINUS:
     )*
     [~!@#%^&|`?]
     POSTGRESQL_OPERATOR?
-    ('+'|'-' {_input.LA(1) != '-'}?)+ // start single-line comment not allowed
+    ('+'|'-' {_input.LA(1) != '-'}?)+ {getDialect() != IslandSqlDialect.ORACLEDB}? // start single-line comment not allowed
     -> type(POSTGRESQL_OPERATOR)
 ;
 
